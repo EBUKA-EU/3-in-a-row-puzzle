@@ -24,9 +24,14 @@ function displayPuzzle(puzzle) {
             cellData.dataset.locked = !cell.canToggle;
 
             // Set the initial visual state a player sees
-            cellData.className = `state - ${cell.currentState}`;
+            cellData.className = `state-${cell.currentState}`;
             if (!cell.canToggle) {
                 cellData.classList.add("locked");
+            } else {
+                //update the cell to a new state when clicked
+                cellData.addEventListener('click', () => {
+                    cycleState(cellData)
+                });
             }
 
             // append the cell to the row
@@ -41,14 +46,31 @@ function displayPuzzle(puzzle) {
     puzzleContainer.appendChild(table);
 }
 
+const cycleState = (cellData) => {
+    // skip locked cell
+    if (cellData.dataset.locked === "true") return;
 
+    // get the current state of the cell and convert to numbers
+    let currentState = Number(cellData.dataset.state);
+
+    // toggle between states
+    let nextState = (currentState + 1) % 3 // use modulo to make sure I stay within 3 states
+
+    // Then update the dataset attribute and class
+    cellData.dataset.state = nextState;
+    cellData.className = `state-${nextState}`;
+}
 
 
 const getPuzzleData = async () => {
     const promise = await fetch(apiUrl);
     const apiData = await promise.json();
 
-    console.log(apiData.rows);
+    // have glimpse of my api data in the browser console
+    console.log(apiData.rows); 
+
+    // call the function that writes to the dom
+    displayPuzzle(apiData.rows);
 }
 
 getPuzzleData();

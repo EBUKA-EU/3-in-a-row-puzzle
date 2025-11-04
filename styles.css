@@ -1,0 +1,32 @@
+/* BASIC TABLE STYLES */
+
+table {
+    border: 2px solid black;
+    border-collapse: collapse;
+}
+
+td {
+    width: 50px;
+    height: 50px;
+    border: 1px solid gray;
+    cursor: pointer;
+}
+
+/* STATE STYLES */
+.state-0 {
+    background-color: rgb(94, 94, 87);
+}
+
+.state-1 {
+    background-color: purple;
+}
+
+.state-2 {
+    background-color: #f4f4f4;
+}
+
+/* LOCKED CELL STYLES */ 
+.locked {
+    cursor: not-allowed;
+    border: 2px dotted blue;
+}
