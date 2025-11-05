@@ -17,8 +17,8 @@ function displayPuzzle(puzzle) {
             const cellData = document.createElement("td");
 
             // create attribute property for each cell using the js dataset method
-            cellData.dataset.row = rowIndex;
-            cellData.dataset.col = colIndex;
+            cellData.dataset.row = rowIndex + 1;
+            cellData.dataset.col = colIndex + 1;
             cellData.dataset.state = cell.currentState;
             cellData.dataset.correct = cell.correctState;
             cellData.dataset.locked = !cell.canToggle;
@@ -59,6 +59,29 @@ const cycleState = (cellData) => {
     // Then update the dataset attribute and class
     cellData.dataset.state = nextState;
     cellData.className = `state-${nextState}`;
+
+    // showProgress();
+}
+
+function showProgress() {
+    const dataCells = document.querySelectorAll("td");
+    let isCorrectState = true;
+
+    dataCells.forEach(cell => {
+        const currentCellState = cell.dataset.state;
+        const correctCellState = cell.dataset.correct;
+
+        if (currentCellState !== correctCellState) {
+            isCorrectState = false;
+        }
+    });
+
+    const progressMessage = document.querySelector("#progressMessage");
+    if (isCorrectState) {
+        progressMessage.innerText = "Everything correct so far"
+    } else {
+        progressMessage.innerText = "Some Cells are incorrect"
+    }
 }
 
 
@@ -71,6 +94,23 @@ const getPuzzleData = async () => {
 
     // call the function that writes to the dom
     displayPuzzle(apiData.rows);
+
+    // create a check button element
+    const checkButton  = document.createElement("button");
+    checkButton.innerText = "Check Progress"
+    checkButton.id = 'checkProgress';
+
+    // create a display message container
+    const progressMessage = document.createElement("div");
+    progressMessage.id = "progressMessage"
+
+    // append these newly created elements to the main div container
+    const puzzleContainer = document.querySelector("#theGame");
+    puzzleContainer.appendChild(checkButton);
+    puzzleContainer.appendChild(progressMessage);
+
+    // add an event listeener on the button that triggers a display message function
+    checkButton.addEventListener('click', showProgress);
 }
 
 getPuzzleData();
