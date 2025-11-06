@@ -1,4 +1,8 @@
+
 const apiUrl = "https://prog2700.onrender.com/threeinarow/sample";
+
+// store initail state
+let initialState = [];
 
 function displayPuzzle(puzzle) {
 
@@ -16,12 +20,19 @@ function displayPuzzle(puzzle) {
             //create a data cell for each item
             const cellData = document.createElement("td");
 
-            // create attribute property for each cell using the js dataset method
+            // create attribute property for each cell using the js dataset method and save them for future reference
             cellData.dataset.row = rowIndex + 1;
             cellData.dataset.col = colIndex + 1;
             cellData.dataset.state = cell.currentState;
             cellData.dataset.correct = cell.correctState;
             cellData.dataset.locked = !cell.canToggle;
+
+            // push the initial state into the initiaState Array
+            initialState.push({
+                row: rowIndex + 1,
+                col: colIndex + 1,
+                state: cell.currentState
+            });
 
             // Set the initial visual state a player sees
             cellData.className = `state-${cell.currentState}`;
@@ -59,29 +70,57 @@ const cycleState = (cellData) => {
     // Then update the dataset attribute and class
     cellData.dataset.state = nextState;
     cellData.className = `state-${nextState}`;
+    
+    const progressMessage = document.querySelector("#progressMessage");
+    if(progressMessage) {
+        progressMessage.style.display = "none";
+    }
 
-    // showProgress();
+    showProgress();
 }
 
 function showProgress() {
-    const dataCells = document.querySelectorAll("td");
-    let isCorrectState = true;
+    
+const dataCells = document.querySelectorAll("td");
+    let changedCells = [];
+    let allChangedCorrect = true;
 
     dataCells.forEach(cell => {
-        const currentCellState = cell.dataset.state;
-        const correctCellState = cell.dataset.correct;
+        const currentState = Number(cell.dataset.state);
+        const correctState = Number(cell.dataset.correct);
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.col);
 
-        if (currentCellState !== correctCellState) {
-            isCorrectState = false;
+        const initial = initialState.find(init => (
+            init.row === row && init.col === col
+        ));
+
+        if (initial && currentState !== initial.state) {
+            changedCells.push({ currentState, correctState });
+        }
+    });
+
+    changedCells.forEach(cell => {
+        if (cell.currentState !== cell.correctState) {
+            allChangedCorrect = false;
         }
     });
 
     const progressMessage = document.querySelector("#progressMessage");
-    if (isCorrectState) {
-        progressMessage.innerText = "Everything correct so far"
-    } else {
-        progressMessage.innerText = "Some Cells are incorrect"
-    }
+    progressMessage.style.display = "block";
+    progressMessage.className = "message";
+
+    if (changedCells.length === 0) {
+            progressMessage.innerText = "Everything correct so far";
+            progressMessage.classList.add("correct");
+        } else if (allChangedCorrect) {
+            progressMessage.innerText = "Everything correct so far";
+            progressMessage.classList.add("correct");
+        } else {
+            progressMessage.innerText = "One or more changed cells are incorrect";
+            progressMessage.classList.add("incorrect");
+        }
+
 }
 
 

@@ -30,3 +30,25 @@ td {
     cursor: not-allowed;
     border: 2px dotted blue;
 }
+
+#checkProgress {
+    margin: 10px;
+    padding: 10px;
+    color: white;
+    font-weight: bold;
+    background-color: blue;
+    border: 2px solid;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.message {
+    font-weight: bold;
+}
+
+.correct {
+    color: green;
+}
+
+.incorrect {
+    color: red;
+}
