@@ -3,6 +3,7 @@
 table {
     border: 2px solid black;
     /* border-collapse: collapse; */
+    box-sizing: border-box;
 }
 
 td {
@@ -14,15 +15,15 @@ td {
 
 /* STATE STYLES */
 .state-0 {
-    background-color: rgb(94, 94, 87);
+    background-color: rgb(145, 145, 132);
 }
 
 .state-1 {
-    background-color: rgb(222, 219, 41);
+    background-color: plum
 }
 
 .state-2 {
-    background-color: #f4f4f4;
+    background-color: #f3f7e9;
 }
 
 /* LOCKED CELL STYLES */ 
@@ -31,7 +32,7 @@ td {
     border: 3px dotted blue;
 }
 
-#checkProgress, #startGame {
+#checkProgress, #startGame, #resetGame, #showAnswer {
     margin: 5px;
     padding: 5px;
     color: white;
@@ -41,11 +42,9 @@ td {
     border-radius: 10px;
     cursor: pointer;
 }
-.message {
-    display: flex;
-    font-weight: bold;
-    align-self: flex-start;
 
+.message {
+    font-weight: bold;
 }
 
 .correct {
@@ -68,20 +67,36 @@ td {
 }
 
 label {
-    margin: 15px;
-    padding: 8px;
-    color: white;
     font-weight: bold;
     color: blue;
+    text-align: center;
 }
 
 #showErrors {
     cursor: pointer;
+    text-align: center;
+}
+
+#timerContainer, #messageContainer {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+}
+
+#messageContainer {
+    margin-bottom: 15px;
 }
 
 #controlPanel {
+    margin-top: 15px;
     display: flex;
-    flex-flow: row nowrap;
+    flex-direction: column;
     justify-content: flex-start;
-    width: inherit;
+    max-width: 400px;
+}
+
+#timerDisplay {
+    color: orangered;
+    font-weight: bold;
 }

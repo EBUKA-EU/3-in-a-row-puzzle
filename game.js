@@ -1,5 +1,7 @@
 
-const apiUrl = "https://prog2700.onrender.com/threeinarow/random";
+
+const sampleApiUrl = "https://prog2700.onrender.com/threeinarow/sample";
+const randomApiUrl = "https://prog2700.onrender.com/threeinarow/random";
 
 function displayPuzzle(puzzle) {
 
@@ -73,13 +75,14 @@ const cycleState = (cellData) => {
         progressMessage.style.display = "none";
     }
 
-    // showProgress();
+    // showProgress(); // live checking as you play
+    // disable game play while showing answer
+    if (showingAnswer) return;
 }
 
 
 // store initail state
 let initialState = [];
-
 function showProgress() {
     const dataCells = document.querySelectorAll("td");
     let changedCells = [];
@@ -131,8 +134,9 @@ function showProgress() {
 
 }
 
-function showErrorCells() {
 
+
+function showErrorCells() {
     const showError = document.querySelector("#showErrors").checked;
     const dataCells = document.querySelectorAll("td");
 
@@ -160,11 +164,9 @@ function showErrorCells() {
 
 
 let timerInterval;
-
 function startTimer(gridSize) {
     let duration;
-
-    // Set duration based on grid size
+     // Set duration based on grid size
     switch (gridSize) {
         case 6: duration = 120; break;
         case 8: duration = 180; break;
@@ -174,7 +176,6 @@ function startTimer(gridSize) {
         default: duration = 180;
     }
 
-    
     const timerDisplay = document.querySelector("#timerDisplay");
     const progressMessage = document.querySelector("#progressMessage");
 
@@ -193,12 +194,84 @@ function startTimer(gridSize) {
             progressMessage.innerText = "Time's up, You lose";
             progressMessage.className = "message incorrect";
         }
-
     }, 1000);
 }
 
+
+function resetGame(){
+    const dataCells = document.querySelectorAll("td");
+    dataCells.forEach(cell => {
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.col);
+        const initial = initialState.find(init => (
+            init.row === row && init.col === col
+        ));
+        if (initial && cell.dataset.locked === "false") {
+            cell.dataset.state = initial.state;
+            cell.className = `state-${initial.state}`;
+        }
+
+        if (cell.dataset.locked === "true") {
+            cell.classList.add("locked");
+        }
+    });
+
+    // clear progress message
+    document.querySelector("#progressMessage").style.display = "none";
+    // stop timer
+    clearInterval(timerInterval);
+    document.querySelector("#timerDisplay").innerText = "";
+    // reset error cells
+    document.querySelector("#showErrors").checked = false;
+    showErrorCells();
+
+    document.querySelector("#startGame").disabled = false;
+    document.querySelector("#checkProgress").disabled = false;
+
+}
+
+let gameOver = false;
+function showAnswer() {
+    const confirmReveal = window.confirm("Are you sure you want to reveal the answer? This will end the game.");
+
+    if (!confirmReveal) return;
+
+    const dataCells = document.querySelectorAll("td");
+
+    dataCells.forEach(cell => {
+        const correctState = cell.dataset.correct;
+        cell.dataset.state = correctState;
+        cell.className = `state-${correctState}`;
+        if (cell.dataset.locked === "true") {
+            cell.classList.add("locked");
+        }
+
+
+        // Disable interaction
+        cell.style.pointerEvents = "none";
+    });
+
+    // Stop timer and clear messages
+    clearInterval(timerInterval);
+    document.querySelector("#timerDisplay").innerText = "";
+    document.querySelector("#progressMessage").innerText = "Answer revealed. Game over.";
+    document.querySelector("#progressMessage").className = "message completed";
+    document.querySelector("#progressMessage").style.display = "block";
+
+    // Hide error
+    document.querySelector("#showErrors").checked = false;
+    showErrorCells();
+
+    gameOver = true;
+    document.querySelector("#startGame").disabled = true;
+    document.querySelector("#checkProgress").disabled = true;
+
+}
+
+
+
 const getPuzzleData = async () => {
-    const promise = await fetch(apiUrl);
+    const promise = await fetch(sampleApiUrl);
     const apiData = await promise.json();
 
     // have glimpse of my api data in the browser console
@@ -207,57 +280,74 @@ const getPuzzleData = async () => {
     // call the function that writes to the dom
     displayPuzzle(apiData.rows);
 
+    // select the game container
+    const puzzleContainer = document.querySelector("#theGame");
 
-    
+
     // Create a control panel div
     const controlPanel = document.createElement("div");
     controlPanel.id = "controlPanel";
-
 
     // create a check button element
     const checkButton = document.createElement("button");
     checkButton.innerText = "Check Progress"
     checkButton.id = 'checkProgress';
 
-
+    // create error checkbox
     const errorToggle = document.createElement("label");
     errorToggle.innerHTML = `<input type="checkbox" id="showErrors" /> Show Errors`;
-
 
     // create a display message container
     const progressMessage = document.createElement("div");
     progressMessage.id = "progressMessage"
-
-
 
     // Create Start Game button
     const startButton = document.createElement("button");
     startButton.innerText = "Start Game";
     startButton.id = "startGame";
 
-
     // Create timer display
     const timerDisplay = document.createElement("div");
     timerDisplay.id = "timerDisplay";
 
+    //create a reset button
+    const resetButton = document.createElement("button");
+    resetButton.innerText = "Reset Game";
+    resetButton.id = "resetGame"
 
+    // create a show answer button
+    const answerButton = document.createElement("button");
+    answerButton.innerText = "Show Answer";
+    answerButton.id = "showAnswer";
 
-    // append these newly created elements to the main div container
-    const puzzleContainer = document.querySelector("#theGame");
-    controlPanel.appendChild(checkButton);
+    //create a conatiner for message button and progress message
+    const messageContainer = document.createElement("div");
+    messageContainer.id = "messageContainer";
+    messageContainer.appendChild(checkButton);
+    messageContainer.appendChild(progressMessage);
+
+    //create a timer container
+    const timerContainer = document.createElement("div");
+    timerContainer.id = "timerContainer";
+    timerContainer.appendChild(startButton);
+    timerContainer.appendChild(timerDisplay);
+
+    // append these newly created elements to the panel
+    controlPanel.appendChild(timerContainer);
+    controlPanel.appendChild(messageContainer);
+    controlPanel.appendChild(resetButton);
+    controlPanel.appendChild(answerButton);
     controlPanel.appendChild(errorToggle);
-    controlPanel.appendChild(progressMessage);
-    controlPanel.appendChild(startButton);
-    controlPanel.appendChild(timerDisplay);
 
-    puzzleContainer.appendChild(controlPanel)
+    // append the control to the puzzle container
+    puzzleContainer.appendChild(controlPanel);
 
-    // add an event listeener on the buttons that triggers a display message function and that which highlight error cells
+    // add an event listeners to elements that trigger my functions
     checkButton.addEventListener('click', showProgress);
     document.querySelector("#showErrors").addEventListener('change', showErrorCells);
-
-    // Add event listener
     startButton.addEventListener("click", () => startTimer(apiData.rows.length));
+    resetButton.addEventListener('click', resetGame);
+    answerButton.addEventListener('click', showAnswer);
 
 }
 
