@@ -274,7 +274,7 @@ function showAnswer() {
 
 
 const getPuzzleData = async () => {
-    const promise = await fetch(sampleApiUrl);
+    const promise = await fetch(randomApiUrl);
     const apiData = await promise.json();
 
     // have glimpse of my api data in the browser console
