@@ -1,9 +1,6 @@
 
 const apiUrl = "https://prog2700.onrender.com/threeinarow/random";
 
-// store initail state
-let initialState = [];
-
 function displayPuzzle(puzzle) {
 
     const puzzleContainer = document.querySelector("#theGame");
@@ -70,18 +67,21 @@ const cycleState = (cellData) => {
     // Then update the dataset attribute and class
     cellData.dataset.state = nextState;
     cellData.className = `state-${nextState}`;
-    
+
     const progressMessage = document.querySelector("#progressMessage");
-    if(progressMessage) {
+    if (progressMessage) {
         progressMessage.style.display = "none";
     }
 
     // showProgress();
 }
 
+
+// store initail state
+let initialState = [];
+
 function showProgress() {
-    
-const dataCells = document.querySelectorAll("td");
+    const dataCells = document.querySelectorAll("td");
     let changedCells = [];
     let allChangedCorrect = true;
     let allCellFilled = true;
@@ -116,24 +116,24 @@ const dataCells = document.querySelectorAll("td");
     progressMessage.className = "message";
 
     if (changedCells.length === 0) {
-            progressMessage.innerText = "So far so good";
-            progressMessage.classList.add("correct");
-        } else if (allChangedCorrect && allCellFilled) {
-            progressMessage.innerText = "You did it!!";
-            progressMessage.classList.add("completed");
-        } else if (allChangedCorrect) {
-            progressMessage.innerText = "So far so good";
-            progressMessage.classList.add("correct");
-        } else {
-            progressMessage.innerText = "Something is wrong";
-            progressMessage.classList.add("incorrect");
-        }
+        progressMessage.innerText = "So far so good";
+        progressMessage.classList.add("correct");
+    } else if (allChangedCorrect && allCellFilled) {
+        progressMessage.innerText = "You did it!!";
+        progressMessage.classList.add("completed");
+    } else if (allChangedCorrect) {
+        progressMessage.innerText = "So far so good";
+        progressMessage.classList.add("correct");
+    } else {
+        progressMessage.innerText = "Something is wrong";
+        progressMessage.classList.add("incorrect");
+    }
 
 }
 
 function showErrorCells() {
-    
-const showError = document.querySelector("#showErrors").checked;
+
+    const showError = document.querySelector("#showErrors").checked;
     const dataCells = document.querySelectorAll("td");
 
     dataCells.forEach(cell => {
@@ -158,22 +158,68 @@ const showError = document.querySelector("#showErrors").checked;
 }
 
 
+
+let timerInterval;
+
+function startTimer(gridSize) {
+    let duration;
+
+    // Set duration based on grid size
+    switch (gridSize) {
+        case 6: duration = 120; break;
+        case 8: duration = 180; break;
+        case 10: duration = 240; break;
+        case 12: duration = 300; break;
+        case 14: duration = 360; break; 
+        default: duration = 180;
+    }
+
+    
+    const timerDisplay = document.querySelector("#timerDisplay");
+    const progressMessage = document.querySelector("#progressMessage");
+
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(() => {
+        const minutes = Math.floor(duration / 60);
+        const seconds = duration % 60;
+        timerDisplay.innerText = `Time Remaining: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`
+
+        duration--;
+
+        if (duration <= 0) {
+            clearInterval(timerInterval);
+            timerDisplay.innerText = "Time's up";
+            progressMessage.innerText = "Time's up, You lose";
+            progressMessage.className = "message incorrect";
+        }
+
+    }, 1000);
+}
+
 const getPuzzleData = async () => {
     const promise = await fetch(apiUrl);
     const apiData = await promise.json();
 
     // have glimpse of my api data in the browser console
-    console.log(apiData.rows); 
+    console.log(apiData.rows);
 
     // call the function that writes to the dom
     displayPuzzle(apiData.rows);
 
+
+    
+    // Create a control panel div
+    const controlPanel = document.createElement("div");
+    controlPanel.id = "controlPanel";
+
+
     // create a check button element
-    const checkButton  = document.createElement("button");
+    const checkButton = document.createElement("button");
     checkButton.innerText = "Check Progress"
     checkButton.id = 'checkProgress';
 
-    
+
     const errorToggle = document.createElement("label");
     errorToggle.innerHTML = `<input type="checkbox" id="showErrors" /> Show Errors`;
 
@@ -182,15 +228,37 @@ const getPuzzleData = async () => {
     const progressMessage = document.createElement("div");
     progressMessage.id = "progressMessage"
 
+
+
+    // Create Start Game button
+    const startButton = document.createElement("button");
+    startButton.innerText = "Start Game";
+    startButton.id = "startGame";
+
+
+    // Create timer display
+    const timerDisplay = document.createElement("div");
+    timerDisplay.id = "timerDisplay";
+
+
+
     // append these newly created elements to the main div container
     const puzzleContainer = document.querySelector("#theGame");
-    puzzleContainer.appendChild(checkButton);
-    puzzleContainer.appendChild(errorToggle);
-    puzzleContainer.appendChild(progressMessage);
+    controlPanel.appendChild(checkButton);
+    controlPanel.appendChild(errorToggle);
+    controlPanel.appendChild(progressMessage);
+    controlPanel.appendChild(startButton);
+    controlPanel.appendChild(timerDisplay);
+
+    puzzleContainer.appendChild(controlPanel)
 
     // add an event listeener on the buttons that triggers a display message function and that which highlight error cells
     checkButton.addEventListener('click', showProgress);
     document.querySelector("#showErrors").addEventListener('change', showErrorCells);
+
+    // Add event listener
+    startButton.addEventListener("click", () => startTimer(apiData.rows.length));
+
 }
 
 getPuzzleData();

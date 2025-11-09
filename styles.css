@@ -31,9 +31,9 @@ td {
     border: 3px dotted blue;
 }
 
-#checkProgress {
-    margin: 15px;
-    padding: 10px;
+#checkProgress, #startGame {
+    margin: 5px;
+    padding: 5px;
     color: white;
     font-weight: bold;
     background-color: blue;
@@ -42,8 +42,10 @@ td {
     cursor: pointer;
 }
 .message {
+    display: flex;
     font-weight: bold;
-    margin-left: 20px;
+    align-self: flex-start;
+
 }
 
 .correct {
@@ -75,4 +77,11 @@ label {
 
 #showErrors {
     cursor: pointer;
+}
+
+#controlPanel {
+    display: flex;
+    flex-flow: row nowrap;
+    justify-content: flex-start;
+    width: inherit;
 }
