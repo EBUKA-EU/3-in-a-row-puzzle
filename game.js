@@ -77,7 +77,7 @@ const cycleState = (cellData) => {
 
     // showProgress(); // live checking as you play
     // disable game play while showing answer
-    if (showingAnswer) return;
+    //if (showAnswer) return;
 }
 
 
@@ -214,6 +214,9 @@ function resetGame(){
         if (cell.dataset.locked === "true") {
             cell.classList.add("locked");
         }
+
+        // Disable interaction
+        cell.style.pointerEvents = "auto";
     });
 
     // clear progress message
@@ -265,7 +268,6 @@ function showAnswer() {
     gameOver = true;
     document.querySelector("#startGame").disabled = true;
     document.querySelector("#checkProgress").disabled = true;
-
 }
 
 
