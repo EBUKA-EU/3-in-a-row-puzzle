@@ -3,6 +3,8 @@
 const sampleApiUrl = "https://prog2700.onrender.com/threeinarow/sample";
 const randomApiUrl = "https://prog2700.onrender.com/threeinarow/random";
 
+// store initail state
+let initialState = [];
 function displayPuzzle(puzzle) {
 
     const puzzleContainer = document.querySelector("#theGame");
@@ -81,8 +83,6 @@ const cycleState = (cellData) => {
 }
 
 
-// store initail state
-let initialState = [];
 function showProgress() {
     const dataCells = document.querySelectorAll("td");
     let changedCells = [];
