@@ -5,6 +5,7 @@ const randomApiUrl = "https://prog2700.onrender.com/threeinarow/random";
 
 // store initail state
 let initialState = [];
+
 function displayPuzzle(puzzle) {
 
     const puzzleContainer = document.querySelector("#theGame");
