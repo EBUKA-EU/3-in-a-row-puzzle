@@ -1,5 +1,5 @@
 
-const apiUrl = "https://prog2700.onrender.com/threeinarow/sample";
+const apiUrl = "https://prog2700.onrender.com/threeinarow/random";
 
 // store initail state
 let initialState = [];
@@ -76,7 +76,7 @@ const cycleState = (cellData) => {
         progressMessage.style.display = "none";
     }
 
-    showProgress();
+    // showProgress();
 }
 
 function showProgress() {
@@ -84,6 +84,7 @@ function showProgress() {
 const dataCells = document.querySelectorAll("td");
     let changedCells = [];
     let allChangedCorrect = true;
+    let allCellFilled = true;
 
     dataCells.forEach(cell => {
         const currentState = Number(cell.dataset.state);
@@ -98,6 +99,10 @@ const dataCells = document.querySelectorAll("td");
         if (initial && currentState !== initial.state) {
             changedCells.push({ currentState, correctState });
         }
+
+        if (currentState === 0) {
+            allCellFilled = false;
+        }
     });
 
     changedCells.forEach(cell => {
@@ -111,16 +116,45 @@ const dataCells = document.querySelectorAll("td");
     progressMessage.className = "message";
 
     if (changedCells.length === 0) {
-            progressMessage.innerText = "Everything correct so far";
+            progressMessage.innerText = "So far so good";
             progressMessage.classList.add("correct");
+        } else if (allChangedCorrect && allCellFilled) {
+            progressMessage.innerText = "You did it!!";
+            progressMessage.classList.add("completed");
         } else if (allChangedCorrect) {
-            progressMessage.innerText = "Everything correct so far";
+            progressMessage.innerText = "So far so good";
             progressMessage.classList.add("correct");
         } else {
-            progressMessage.innerText = "One or more changed cells are incorrect";
+            progressMessage.innerText = "Something is wrong";
             progressMessage.classList.add("incorrect");
         }
 
+}
+
+function showErrorCells() {
+    
+const showError = document.querySelector("#showErrors").checked;
+    const dataCells = document.querySelectorAll("td");
+
+    dataCells.forEach(cell => {
+        const currentState = Number(cell.dataset.state);
+        const correctState = Number(cell.dataset.correct);
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.col);
+
+        const initial = initialState.find(init => (
+            init.row === row && init.col === col
+        ));
+
+        const hasChanged = initial && currentState !== initial.state;
+        const isIncorrect = currentState !== correctState;
+
+        if (showError && hasChanged && isIncorrect) {
+            cell.classList.add("highlightError");
+        } else {
+            cell.classList.remove("highlightError");
+        }
+    });
 }
 
 
@@ -139,6 +173,11 @@ const getPuzzleData = async () => {
     checkButton.innerText = "Check Progress"
     checkButton.id = 'checkProgress';
 
+    
+    const errorToggle = document.createElement("label");
+    errorToggle.innerHTML = `<input type="checkbox" id="showErrors" /> Show Errors`;
+
+
     // create a display message container
     const progressMessage = document.createElement("div");
     progressMessage.id = "progressMessage"
@@ -146,10 +185,12 @@ const getPuzzleData = async () => {
     // append these newly created elements to the main div container
     const puzzleContainer = document.querySelector("#theGame");
     puzzleContainer.appendChild(checkButton);
+    puzzleContainer.appendChild(errorToggle);
     puzzleContainer.appendChild(progressMessage);
 
-    // add an event listeener on the button that triggers a display message function
+    // add an event listeener on the buttons that triggers a display message function and that which highlight error cells
     checkButton.addEventListener('click', showProgress);
+    document.querySelector("#showErrors").addEventListener('change', showErrorCells);
 }
 
 getPuzzleData();

@@ -2,7 +2,7 @@
 
 table {
     border: 2px solid black;
-    border-collapse: collapse;
+    /* border-collapse: collapse; */
 }
 
 td {
@@ -18,7 +18,7 @@ td {
 }
 
 .state-1 {
-    background-color: purple;
+    background-color: rgb(222, 219, 41);
 }
 
 .state-2 {
@@ -28,11 +28,11 @@ td {
 /* LOCKED CELL STYLES */ 
 .locked {
     cursor: not-allowed;
-    border: 2px dotted blue;
+    border: 3px dotted blue;
 }
 
 #checkProgress {
-    margin: 10px;
+    margin: 15px;
     padding: 10px;
     color: white;
     font-weight: bold;
@@ -43,6 +43,7 @@ td {
 }
 .message {
     font-weight: bold;
+    margin-left: 20px;
 }
 
 .correct {
@@ -51,4 +52,27 @@ td {
 
 .incorrect {
     color: red;
+}
+
+.completed {
+    color: purple;
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.highlightError {
+    border: 2px solid orangered;
+    box-shadow: 0 0 5px orangered;
+}
+
+label {
+    margin: 15px;
+    padding: 8px;
+    color: white;
+    font-weight: bold;
+    color: blue;
+}
+
+#showErrors {
+    cursor: pointer;
 }
