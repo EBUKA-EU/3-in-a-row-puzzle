@@ -1,9 +1,29 @@
 /* BASIC TABLE STYLES */
 
+body {
+    min-height: 100vh;
+    margin: 0;
+    background:
+        radial-gradient(circle at top, #1e293b 0%, #0f172a 40%, #020617 100%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 60%);
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    color: #e5e7eb;
+}
+
+#theGame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 20px;
+}
+
 table {
     border: 2px solid black;
-    /* border-collapse: collapse; */
+    border-radius: 8px;
     box-sizing: border-box;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
 td {
@@ -19,20 +39,23 @@ td {
 }
 
 .state-1 {
-    background-color: plum
+    background-color: blue;
 }
 
 .state-2 {
     background-color: #f3f7e9;
 }
 
-/* LOCKED CELL STYLES */ 
+/* LOCKED CELL STYLES */
 .locked {
     cursor: not-allowed;
-    border: 3px dotted blue;
+    border: 3px dotted orchid;
 }
 
-#checkProgress, #startGame, #resetGame, #showAnswer {
+#checkProgress,
+#startGame,
+#resetGame,
+#showAnswer {
     margin: 5px;
     padding: 5px;
     color: white;
@@ -77,7 +100,8 @@ label {
     text-align: center;
 }
 
-#timerContainer, #messageContainer {
+#timerContainer,
+#messageContainer {
     margin-top: 10px;
     display: flex;
     flex-direction: column;
@@ -89,11 +113,15 @@ label {
 }
 
 #controlPanel {
-    margin-top: 15px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    max-width: 400px;
+    width: 100%;
+    max-width: fit-content;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    backdrop-filter: blur(3px);
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.5);
 }
 
 #timerDisplay {
