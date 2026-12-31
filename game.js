@@ -1,374 +1,257 @@
-const sampleApiUrl = "https://prog2700.onrender.com/threeinarow/sample";
-const randomApiUrl = "https://prog2700.onrender.com/threeinarow/random";
+const API_URL = "https://prog2700.onrender.com/threeinarow/random";
 
-// store initail state
-let initialState = [];
+// Seconds allowed for each grid size
+const DURATIONS = { 6: 120, 8: 180, 10: 240, 12: 300, 14: 360 };
+const DEFAULT_DURATION = 180;
 
-function displayPuzzle(puzzle) {
-  const puzzleContainer = document.querySelector("#theGame");
+// ==== Puzzle rules (no page access, so they can be tested) ====
 
+// Turn the API rows into the cells used by the game
+function createCells(rows) {
+  return rows.map((row) =>
+    row.map((cell) => ({
+      state: cell.currentState,
+      initial: cell.currentState,
+      correct: cell.correctState,
+      locked: !cell.canToggle,
+    })),
+  );
+}
+
+// Move a cell to its next state: empty, blue, white, then empty again
+function cycleState(cell) {
+  if (!cell.locked) {
+    cell.state = (cell.state + 1) % 3;
+  }
+}
+
+// A cell only counts as wrong once the player has changed it
+function isWrong(cell) {
+  return cell.state !== cell.initial && cell.state !== cell.correct;
+}
+
+// Work out how the player is doing: "solved", "wrong" or "good"
+function getProgress(cells) {
+  const allCells = cells.flat();
+  if (allCells.every((cell) => cell.state === cell.correct)) return "solved";
+  return allCells.some(isWrong) ? "wrong" : "good";
+}
+
+function getDuration(gridSize) {
+  return DURATIONS[gridSize] ?? DEFAULT_DURATION;
+}
+
+function formatTime(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+// ==== Game state ====
+
+let cells = [];
+let gameOver = false;
+let timerInterval;
+
+// ==== Drawing the page ====
+
+function createElement(tag, id, text = "") {
+  const element = document.createElement(tag);
+  element.id = id;
+  element.innerText = text;
+  return element;
+}
+
+function displayPuzzle() {
   const table = document.createElement("table");
 
-  //loop through the rows of the puzzle
-  puzzle.forEach((row, rowIndex) => {
-    //create a header row
-    const headerRow = document.createElement("tr");
+  cells.forEach((row) => {
+    const tableRow = document.createElement("tr");
 
-    // loop through each item(cell/column) in the row array
-    row.forEach((cell, colIndex) => {
-      //create a data cell for each item
-      const cellData = document.createElement("td");
-
-      // create attribute property for each cell using the js dataset method and save them for future reference
-      cellData.dataset.row = rowIndex + 1;
-      cellData.dataset.col = colIndex + 1;
-      cellData.dataset.state = cell.currentState;
-      cellData.dataset.correct = cell.correctState;
-      cellData.dataset.locked = !cell.canToggle;
-
-      // push the initial state into the initiaState Array
-      initialState.push({
-        row: rowIndex + 1,
-        col: colIndex + 1,
-        state: cell.currentState,
-      });
-
-      // Set the initial visual state a player sees
-      cellData.className = `state-${cell.currentState}`;
-      if (!cell.canToggle) {
-        cellData.classList.add("locked");
-      } else {
-        //update the cell to a new state when clicked
-        cellData.addEventListener("click", () => {
-          cycleState(cellData);
-        });
-      }
-
-      // append the cell to the row
-      headerRow.appendChild(cellData);
+    row.forEach((cell) => {
+      // keep the element with its cell so it can be redrawn later
+      cell.element = document.createElement("td");
+      cell.element.addEventListener("click", () => handleCellClick(cell));
+      tableRow.appendChild(cell.element);
     });
 
-    // append the row to the table
-    table.appendChild(headerRow);
+    table.appendChild(tableRow);
   });
 
-  // append the table to the div container
-  puzzleContainer.appendChild(table);
+  document.querySelector("#theGame").appendChild(table);
 }
 
-const cycleState = (cellData) => {
-  if (gameOver) return;
+function displayControls() {
+  const controlPanel = createElement("div", "controlPanel");
 
-  // skip locked cell
-  if (cellData.dataset.locked === "true") return;
+  const timerContainer = createElement("div", "timerContainer");
+  const startButton = createElement("button", "startGame", "Start Game");
+  timerContainer.append(startButton, createElement("div", "timerDisplay"));
 
-  // get the current state of the cell and convert to numbers
-  let currentState = Number(cellData.dataset.state);
+  const messageContainer = createElement("div", "messageContainer");
+  const checkButton = createElement("button", "checkProgress", "Check Progress");
+  messageContainer.append(checkButton, createElement("div", "progressMessage"));
 
-  // toggle between states
-  let nextState = (currentState + 1) % 3; // use modulo to make sure I stay within 3 states
+  const resetButton = createElement("button", "resetGame", "Reset Game");
+  const answerButton = createElement("button", "showAnswer", "Show Answer");
 
-  // Then update the dataset attribute and class
-  cellData.dataset.state = nextState;
-  cellData.className = `state-${nextState}`;
+  const errorToggle = document.createElement("label");
+  errorToggle.innerHTML = `<input type="checkbox" id="showErrors" /> Show Errors`;
 
+  controlPanel.append(
+    timerContainer,
+    messageContainer,
+    resetButton,
+    answerButton,
+    errorToggle,
+  );
+  document.querySelector("#theGame").appendChild(controlPanel);
+
+  startButton.addEventListener("click", startTimer);
+  checkButton.addEventListener("click", showProgress);
+  resetButton.addEventListener("click", resetGame);
+  answerButton.addEventListener("click", showAnswer);
+  errorToggle.addEventListener("change", drawCells);
+}
+
+// Update every cell to match the game state
+function drawCells() {
+  const showErrors = document.querySelector("#showErrors").checked;
+
+  cells.flat().forEach((cell) => {
+    cell.element.className = `state-${cell.state}`;
+    cell.element.classList.toggle("locked", cell.locked);
+    cell.element.classList.toggle("highlightError", showErrors && isWrong(cell));
+    cell.element.style.pointerEvents = gameOver ? "none" : "auto";
+  });
+}
+
+function showMessage(text, type = "") {
   const progressMessage = document.querySelector("#progressMessage");
-  if (progressMessage) {
-    progressMessage.style.display = "none";
-  }
+  progressMessage.innerText = text;
+  progressMessage.className = `message ${type}`;
+}
 
-  // showProgress(); // live checking as you play
-  // disable game play while showing answer
-  //if (showAnswer) return;
-};
+// ==== Player actions ====
+
+function handleCellClick(cell) {
+  if (gameOver) return;
+  cycleState(cell);
+  showMessage("");
+  drawCells();
+}
 
 function showProgress() {
-  const dataCells = document.querySelectorAll("td");
-  let changedCells = [];
-  let allChangedCorrect = true;
-  let allCellFilled = true;
+  const progress = getProgress(cells);
 
-  dataCells.forEach((cell) => {
-    const currentState = Number(cell.dataset.state);
-    const correctState = Number(cell.dataset.correct);
-    const row = Number(cell.dataset.row);
-    const col = Number(cell.dataset.col);
-
-    const initial = initialState.find(
-      (init) => init.row === row && init.col === col,
-    );
-
-    if (initial && currentState !== initial.state) {
-      changedCells.push({ currentState, correctState });
-    }
-
-    if (currentState === 0) {
-      allCellFilled = false;
-    }
-  });
-
-  changedCells.forEach((cell) => {
-    if (cell.currentState !== cell.correctState) {
-      allChangedCorrect = false;
-    }
-  });
-
-  const progressMessage = document.querySelector("#progressMessage");
-  progressMessage.style.display = "block";
-  progressMessage.className = "message";
-
-  if (changedCells.length === 0) {
-    progressMessage.innerText = "So far so good";
-    progressMessage.classList.add("correct");
-  } else if (allChangedCorrect && allCellFilled) {
-    progressMessage.innerText = "You did it!!";
-    progressMessage.classList.add("completed");
-  } else if (allChangedCorrect) {
-    progressMessage.innerText = "So far so good";
-    progressMessage.classList.add("correct");
+  if (progress === "solved") {
+    endGame("You did it!!", "completed");
+  } else if (progress === "wrong") {
+    showMessage("Something is wrong", "incorrect");
   } else {
-    progressMessage.innerText = "Something is wrong";
-    progressMessage.classList.add("incorrect");
+    showMessage("So far so good", "correct");
   }
 }
 
-function showErrorCells() {
-  const showError = document.querySelector("#showErrors").checked;
-  const dataCells = document.querySelectorAll("td");
-
-  dataCells.forEach((cell) => {
-    const currentState = Number(cell.dataset.state);
-    const correctState = Number(cell.dataset.correct);
-    const row = Number(cell.dataset.row);
-    const col = Number(cell.dataset.col);
-
-    const initial = initialState.find(
-      (init) => init.row === row && init.col === col,
-    );
-
-    const hasChanged = initial && currentState !== initial.state;
-    const isIncorrect = currentState !== correctState;
-
-    if (showError && hasChanged && isIncorrect) {
-      cell.classList.add("highlightError");
-    } else {
-      cell.classList.remove("highlightError");
-    }
-  });
-}
-
-let timerInterval;
-function startTimer(gridSize) {
-  let duration;
-  // Set duration based on grid size
-  switch (gridSize) {
-    case 6:
-      duration = 120;
-      break;
-    case 8:
-      duration = 180;
-      break;
-    case 10:
-      duration = 240;
-      break;
-    case 12:
-      duration = 300;
-      break;
-    case 14:
-      duration = 360;
-      break;
-    default:
-      duration = 180;
-  }
+function startTimer() {
+  // the button stays disabled until a reset, so the countdown can't be restarted
+  document.querySelector("#startGame").disabled = true;
 
   const timerDisplay = document.querySelector("#timerDisplay");
-  const progressMessage = document.querySelector("#progressMessage");
+  const endTime = Date.now() + getDuration(cells.length) * 1000;
 
-  clearInterval(timerInterval);
+  const updateTimer = () => {
+    // use the clock, because browsers slow down timers in background tabs
+    const secondsLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+    timerDisplay.innerText = `Time Remaining: ${formatTime(secondsLeft)}`;
 
-  timerInterval = setInterval(() => {
-    const minutes = Math.floor(duration / 60);
-    const seconds = duration % 60;
-    timerDisplay.innerText = `Time Remaining: ${minutes}:${
-      seconds < 10 ? "0" : ""
-    }${seconds}`;
-
-    duration--;
-
-    if (duration <= 0) {
-      clearInterval(timerInterval);
+    if (secondsLeft === 0) {
+      endGame("Time's up, You lose", "incorrect");
       timerDisplay.innerText = "Time's up";
-      progressMessage.innerText = "Time's up, You lose";
-      progressMessage.className = "message incorrect";
-
-      gameOver = true;
-
-      document.querySelector("#startGame").disabled = true;
-      document.querySelector("#checkProgress").disabled = true;
-      document.querySelector("#showAnswer").disabled = true;
-
-      document.querySelectorAll("td").forEach((cell) => {
-        cell.style.pointerEvents = "none";
-      });
     }
-  }, 1000);
+  };
+
+  timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
 }
 
-function resetGame() {
-  const dataCells = document.querySelectorAll("td");
-  dataCells.forEach((cell) => {
-    const row = Number(cell.dataset.row);
-    const col = Number(cell.dataset.col);
-    const initial = initialState.find(
-      (init) => init.row === row && init.col === col,
-    );
-    if (initial && cell.dataset.locked === "false") {
-      cell.dataset.state = initial.state;
-      cell.className = `state-${initial.state}`;
-    }
-
-    if (cell.dataset.locked === "true") {
-      cell.classList.add("locked");
-    }
-
-    // Disable interaction
-    cell.style.pointerEvents = "auto";
-  });
-
-  gameOver = false;
-
-  // clear progress message
-  document.querySelector("#progressMessage").style.display = "none";
-  // stop timer
-  clearInterval(timerInterval);
-  document.querySelector("#timerDisplay").innerText = "";
-  // reset error cells
-  document.querySelector("#showErrors").checked = false;
-  showErrorCells();
-
-  document.querySelector("#startGame").disabled = false;
-  document.querySelector("#checkProgress").disabled = false;
-  document.querySelector("#showAnswer").disabled = false;
-}
-
-let gameOver = false;
 function showAnswer() {
   const confirmReveal = window.confirm(
     "Are you sure you want to reveal the answer? This will end the game.",
   );
-
   if (!confirmReveal) return;
 
-  const dataCells = document.querySelectorAll("td");
-
-  dataCells.forEach((cell) => {
-    const correctState = cell.dataset.correct;
-    cell.dataset.state = correctState;
-    cell.className = `state-${correctState}`;
-    if (cell.dataset.locked === "true") {
-      cell.classList.add("locked");
-    }
-
-    // Disable interaction
-    cell.style.pointerEvents = "none";
-  });
-
-  // Stop timer and clear messages
-  clearInterval(timerInterval);
+  cells.flat().forEach((cell) => (cell.state = cell.correct));
   document.querySelector("#timerDisplay").innerText = "";
-  document.querySelector("#progressMessage").innerText =
-    "Answer revealed. Game over.";
-  document.querySelector("#progressMessage").className = "message completed";
-  document.querySelector("#progressMessage").style.display = "block";
-
-  // Hide error
-  document.querySelector("#showErrors").checked = false;
-  showErrorCells();
-
-  gameOver = true;
-  document.querySelector("#startGame").disabled = true;
-  document.querySelector("#checkProgress").disabled = true;
+  endGame("Answer revealed. Game over.", "completed");
 }
 
-const getPuzzleData = async () => {
-  const promise = await fetch(randomApiUrl);
-  const apiData = await promise.json();
+// Stop the timer and lock the board until the player resets
+function endGame(text, type) {
+  setGameOver(true);
+  showMessage(text, type);
+}
 
-  // have glimpse of my api data in the browser console
-  console.log(apiData.rows);
+function resetGame() {
+  cells.flat().forEach((cell) => (cell.state = cell.initial));
+  document.querySelector("#timerDisplay").innerText = "";
+  setGameOver(false);
+  showMessage("");
+}
 
-  // call the function that writes to the dom
-  displayPuzzle(apiData.rows);
+function setGameOver(isOver) {
+  gameOver = isOver;
+  clearInterval(timerInterval);
+  document.querySelector("#startGame").disabled = isOver;
+  document.querySelector("#checkProgress").disabled = isOver;
+  document.querySelector("#showAnswer").disabled = isOver;
+  document.querySelector("#showErrors").checked = false;
+  drawCells();
+}
 
-  // select the game container
-  const puzzleContainer = document.querySelector("#theGame");
+// ==== Loading a puzzle ====
 
-  // Create a control panel div
-  const controlPanel = document.createElement("div");
-  controlPanel.id = "controlPanel";
+async function loadGame() {
+  const container = document.querySelector("#theGame");
+  const status = createElement(
+    "p",
+    "loadStatus",
+    "Loading puzzle... The server can take up to a minute to wake up.",
+  );
+  container.replaceChildren(status);
 
-  // create a check button element
-  const checkButton = document.createElement("button");
-  checkButton.innerText = "Check Progress";
-  checkButton.id = "checkProgress";
+  try {
+    const response = await fetch(API_URL);
+    if (!response.ok) {
+      throw new Error(`Puzzle API returned status ${response.status}`);
+    }
+    cells = createCells((await response.json()).rows);
+  } catch (error) {
+    console.error(error);
+    status.innerText = "Couldn't load a puzzle.";
+    const retryButton = createElement("button", "retryLoad", "Try Again");
+    retryButton.addEventListener("click", loadGame);
+    container.appendChild(retryButton);
+    return;
+  }
 
-  // create error checkbox
-  const errorToggle = document.createElement("label");
-  errorToggle.innerHTML = `<input type="checkbox" id="showErrors" /> Show Errors`;
+  container.replaceChildren();
+  displayPuzzle();
+  displayControls();
+  drawCells();
+}
 
-  // create a display message container
-  const progressMessage = document.createElement("div");
-  progressMessage.id = "progressMessage";
-
-  // Create Start Game button
-  const startButton = document.createElement("button");
-  startButton.innerText = "Start Game";
-  startButton.id = "startGame";
-
-  // Create timer display
-  const timerDisplay = document.createElement("div");
-  timerDisplay.id = "timerDisplay";
-
-  //create a reset button
-  const resetButton = document.createElement("button");
-  resetButton.innerText = "Reset Game";
-  resetButton.id = "resetGame";
-
-  // create a show answer button
-  const answerButton = document.createElement("button");
-  answerButton.innerText = "Show Answer";
-  answerButton.id = "showAnswer";
-
-  //create a conatiner for message button and progress message
-  const messageContainer = document.createElement("div");
-  messageContainer.id = "messageContainer";
-  messageContainer.appendChild(checkButton);
-  messageContainer.appendChild(progressMessage);
-
-  //create a timer container
-  const timerContainer = document.createElement("div");
-  timerContainer.id = "timerContainer";
-  timerContainer.appendChild(startButton);
-  timerContainer.appendChild(timerDisplay);
-
-  // append these newly created elements to the panel
-  controlPanel.appendChild(timerContainer);
-  controlPanel.appendChild(messageContainer);
-  controlPanel.appendChild(resetButton);
-  controlPanel.appendChild(answerButton);
-  controlPanel.appendChild(errorToggle);
-
-  // append the control to the puzzle container
-  puzzleContainer.appendChild(controlPanel);
-
-  // add an event listeners to elements that trigger my functions
-  checkButton.addEventListener("click", showProgress);
-  document
-    .querySelector("#showErrors")
-    .addEventListener("change", showErrorCells);
-  startButton.addEventListener("click", () => startTimer(apiData.rows.length));
-  resetButton.addEventListener("click", resetGame);
-  answerButton.addEventListener("click", showAnswer);
-};
-
-getPuzzleData();
+if (typeof document !== "undefined") {
+  document.title = "Three-in-a-Row Puzzle";
+  loadGame();
+} else {
+  // loaded by the tests in Node, which has no page
+  module.exports = {
+    createCells,
+    cycleState,
+    isWrong,
+    getProgress,
+    getDuration,
+    formatTime,
+  };
+}

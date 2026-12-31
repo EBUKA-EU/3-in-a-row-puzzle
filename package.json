@@ -1,0 +1,12 @@
+{
+  "name": "three-in-a-row-puzzle",
+  "version": "1.0.0",
+  "description": "Browser-based three-in-a-row logic puzzle built with vanilla JavaScript.",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

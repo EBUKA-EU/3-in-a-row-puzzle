@@ -19,9 +19,10 @@ Three-in-a-Row Puzzle is a browser-based logic game built with vanilla JavaScrip
   - Something is wrong
   - You did it!!
 - Optional incorrect-cell highlighting toggle
-- Grid-size-based countdown timer
+- Optional countdown timer based on the grid size, which stops when you win
 - Reset functionality for replaying the current puzzle
 - Answer reveal option that ends interaction
+- Loading message, and a retry button if the puzzle API is unavailable
 
 ## How to Run
 
@@ -29,6 +30,16 @@ Three-in-a-Row Puzzle is a browser-based logic game built with vanilla JavaScrip
 2. Open the project folder in Visual Studio Code.
 3. Launch [index.html](index.html) in a browser.
 4. Recommended: use the Live Server extension in VS Code for local development.
+
+The first puzzle can take up to a minute to load, because the puzzle API runs on a server that sleeps when it isn't used.
+
+## Tests
+
+The puzzle rules have automated tests. They need Node.js 22 or newer, with nothing to install:
+
+```bash
+npm test
+```
 
 ## Tech Stack
 
