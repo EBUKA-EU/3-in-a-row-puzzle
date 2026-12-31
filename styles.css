@@ -55,7 +55,8 @@ td {
 #checkProgress,
 #startGame,
 #resetGame,
-#showAnswer {
+#showAnswer,
+#retryLoad {
     margin: 5px;
     padding: 5px;
     color: white;
@@ -66,20 +67,25 @@ td {
     cursor: pointer;
 }
 
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+}
+
 .message {
     font-weight: bold;
 }
 
 .correct {
-    color: green;
+    color: lightgreen;
 }
 
 .incorrect {
-    color: red;
+    color: salmon;
 }
 
 .completed {
-    color: purple;
+    color: plum;
     font-size: 1.2em;
     font-weight: bold;
 }
@@ -91,7 +97,7 @@ td {
 
 label {
     font-weight: bold;
-    color: blue;
+    color: lightskyblue;
     text-align: center;
 }
 
